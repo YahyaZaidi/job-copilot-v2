@@ -1,0 +1,45 @@
+<div class="modal-overlay" id="addModalOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="modal-title" id="addModalTitle">Add Application</div>
+    <form id="addAppForm" onsubmit="submitAddForm(event)">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Company *</label>
+          <input type="text" name="company" required placeholder="e.g. Google">
+        </div>
+        <div class="form-group">
+          <label>Role *</label>
+          <input type="text" name="role" required placeholder="e.g. Software Engineer">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Job URL</label>
+        <input type="url" name="job_url" placeholder="https://...">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Date Applied *</label>
+          <input type="date" name="date_applied" required id="addDateApplied">
+        </div>
+        <div class="form-group">
+          <label>Status *</label>
+          <select name="status" required>
+            <option value="Applied" selected>Applied</option>
+            <option value="Interview">Interview</option>
+            <option value="Offer">Offer</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Ghosted">Ghosted</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea name="notes" rows="3" placeholder="Any notes about this application..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeAddModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="addSubmitBtn">Add Application</button>
+      </div>
+    </form>
+  </div>
+</div>

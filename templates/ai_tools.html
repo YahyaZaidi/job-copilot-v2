@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}AI Tools — JobCopilot{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-row">
+    <div>
+      <h1>AI Tools</h1>
+      <p class="subtitle">Generate cover letters and CV tips tailored to any job</p>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('cover-letter', this)">Cover Letter</div>
+    <div class="tab" onclick="switchTab('cv-tips', this)">CV Tips</div>
+  </div>
+
+  <!-- ── Cover Letter Tab ── -->
+  <div class="tab-panel active" id="panel-cover-letter">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+      <!-- Left: inputs -->
+      <div>
+        <div class="form-group">
+          <label>Job Description *</label>
+          <textarea id="cl-job-desc" rows="12" placeholder="Paste the full job description here…"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Link to application (optional)</label>
+          <select id="cl-app-select">
+            <option value="">— None —</option>
+            {% for a in apps_list %}
+            <option value="{{ a.id }}">{{ a.company }} — {{ a.role }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="generateCoverLetter()" id="cl-btn">
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/></svg>
+          Generate cover letter
+        </button>
+      </div>
+
+      <!-- Right: output -->
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <label style="font-size:13px;font-weight:500;color:#444;">Generated Cover Letter</label>
+          <span id="cl-status" class="text-muted" style="font-size:12px;"></span>
+        </div>
+        <div class="output-box" id="cl-output">Your cover letter will appear here…</div>
+        <div class="output-actions">
+          <button class="btn btn-outline btn-sm" onclick="copyOutput('cl-output')" id="cl-copy" style="display:none;">
+            <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor"><path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z"/><path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z"/></svg>
+            Copy
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── CV Tips Tab ── -->
+  <div class="tab-panel" id="panel-cv-tips">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+      <!-- Left: inputs -->
+      <div>
+        <div class="form-group">
+          <label>Job Description *</label>
+          <textarea id="tips-job-desc" rows="12" placeholder="Paste the full job description here…"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Save tips to application (optional)</label>
+          <select id="tips-app-select">
+            <option value="">— None —</option>
+            {% for a in apps_list %}
+            <option value="{{ a.id }}">{{ a.company }} — {{ a.role }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="generateCvTips()" id="tips-btn">
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/></svg>
+          Generate CV tips
+        </button>
+      </div>
+
+      <!-- Right: output -->
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <label style="font-size:13px;font-weight:500;color:#444;">CV Tips</label>
+          <span id="tips-status" class="text-muted" style="font-size:12px;"></span>
+        </div>
+        <div class="output-box" id="tips-output">Your CV tips will appear here…</div>
+        <div class="output-actions">
+          <button class="btn btn-outline btn-sm" onclick="copyOutput('tips-output')" id="tips-copy" style="display:none;">
+            <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor"><path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z"/><path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z"/></svg>
+            Copy
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="saveTips()" id="tips-save" style="display:none;">
+            <svg width="12" height="12" viewBox="0 0 20 20" fill="currentColor"><path d="M7.707 10.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V6h5a2 2 0 012 2v7a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2h5v5.586l-1.293-1.293z"/></svg>
+            Save to application
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+}
+
+function setGenerating(btnId, statusId, generating) {
+  const btn = document.getElementById(btnId);
+  const status = document.getElementById(statusId);
+  btn.disabled = generating;
+  if (generating) {
+    status.innerHTML = '<span class="generating-indicator"></span> Generating…';
+  } else {
+    status.textContent = '';
+  }
+}
+
+function streamToOutput(url, payload, outputId, btnId, statusId, onDone) {
+  const output = document.getElementById(outputId);
+  output.textContent = '';
+  setGenerating(btnId, statusId, true);
+
+  fetch(url, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(payload)
+  })
+  .then(res => {
+    if (!res.ok) {
+      return res.json().then(d => { throw new Error(d.error || 'Server error'); });
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    function read() {
+      reader.read().then(({ done, value }) => {
+        if (done) {
+          setGenerating(btnId, statusId, false);
+          if (onDone) onDone(output.textContent);
+          return;
+        }
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          const raw = line.slice(6);
+          if (raw === '[DONE]') {
+            setGenerating(btnId, statusId, false);
+            if (onDone) onDone(output.textContent);
+            return;
+          }
+          try {
+            const evt = JSON.parse(raw);
+            if (evt.error) { showToast(evt.error); output.textContent += '\n\nError: ' + evt.error; return; }
+            if (evt.text) output.textContent += evt.text;
+            output.scrollTop = output.scrollHeight;
+          } catch {}
+        }
+        read();
+      });
+    }
+    read();
+  })
+  .catch(err => {
+    setGenerating(btnId, statusId, false);
+    showToast(err.message);
+    output.textContent = 'Error: ' + err.message;
+  });
+}
+
+function generateCoverLetter() {
+  const jd = document.getElementById('cl-job-desc').value.trim();
+  if (!jd) { showToast('Please paste a job description'); return; }
+  const appId = document.getElementById('cl-app-select').value;
+
+  streamToOutput(
+    '/api/ai/cover-letter',
+    { job_description: jd, app_id: appId || null },
+    'cl-output', 'cl-btn', 'cl-status',
+    () => { document.getElementById('cl-copy').style.display = 'inline-flex'; }
+  );
+}
+
+function generateCvTips() {
+  const jd = document.getElementById('tips-job-desc').value.trim();
+  if (!jd) { showToast('Please paste a job description'); return; }
+
+  streamToOutput(
+    '/api/ai/cv-tips',
+    { job_description: jd },
+    'tips-output', 'tips-btn', 'tips-status',
+    (text) => {
+      document.getElementById('tips-copy').style.display = 'inline-flex';
+      const appSel = document.getElementById('tips-app-select');
+      if (appSel.value) document.getElementById('tips-save').style.display = 'inline-flex';
+    }
+  );
+}
+
+function saveTips() {
+  const appId = document.getElementById('tips-app-select').value;
+  if (!appId) { showToast('Select an application first'); return; }
+  const tips = document.getElementById('tips-output').textContent;
+  if (!tips) { showToast('No tips to save'); return; }
+
+  fetch(`/api/applications/${appId}/tips`, {
+    method: 'PUT',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ tips })
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.error) { showToast(d.error); return; }
+    showToast('Tips saved to application!');
+  })
+  .catch(() => showToast('Error saving tips'));
+}
+
+function copyOutput(id) {
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard!'));
+}
+</script>
+{% endblock %}

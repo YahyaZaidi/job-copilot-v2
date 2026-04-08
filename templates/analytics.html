@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Analytics — JobCopilot{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-row">
+    <div>
+      <h1>Analytics</h1>
+      <p class="subtitle">Deep dive into your job search performance</p>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+
+  <!-- Top stat cards -->
+  <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:24px;">
+    <div class="stat-card">
+      <div class="label">Total Applications</div>
+      <div class="value">{{ total }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Response Rate</div>
+      <div class="value">{{ response_rate }}<span>%</span></div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Offers</div>
+      <div class="value">{{ status_counts.get('Offer', 0) }}</div>
+    </div>
+  </div>
+
+  <div class="analytics-grid">
+
+    <!-- Applications over time -->
+    <div class="card">
+      <div class="card-title">Applications over time</div>
+      <div class="chart-container">
+        <canvas id="timeChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Status breakdown bar chart -->
+    <div class="card">
+      <div class="card-title">Status breakdown</div>
+      <div class="chart-container">
+        <canvas id="statusChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Response rate over time -->
+    <div class="card">
+      <div class="card-title">Response rate over time</div>
+      <div class="chart-container">
+        <canvas id="responseChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Weekly trend -->
+    <div class="card">
+      <div class="card-title">Applications per week</div>
+      <div class="chart-container">
+        <canvas id="weekChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const timeLabels  = {{ chart_labels | safe }};
+const timeApps    = {{ chart_apps | safe }};
+const timeResp    = {{ chart_resp | safe }};
+const weekLabels  = {{ week_labels | safe }};
+const weekApps    = {{ week_apps | safe }};
+
+const statusLabels = {{ statuses | tojson }};
+const statusCounts = [
+  {% for s in statuses %}{{ status_counts.get(s, 0) }}{% if not loop.last %},{% endif %}{% endfor %}
+];
+const statusColors = ['#9CA3AF','#3B82F6','#22C55E','#EF4444','#F97316'];
+
+const chartDefaults = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { display: false } },
+};
+
+// Applications over time
+if (timeLabels.length) {
+  new Chart(document.getElementById('timeChart'), {
+    type: 'line',
+    data: {
+      labels: timeLabels,
+      datasets: [{
+        label: 'Applications',
+        data: timeApps,
+        borderColor: '#534AB7',
+        backgroundColor: 'rgba(83,74,183,0.08)',
+        tension: 0.35,
+        fill: true,
+        pointRadius: 4,
+        pointBackgroundColor: '#534AB7',
+      }]
+    },
+    options: {
+      ...chartDefaults,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: '#F0F0F0' } }
+      }
+    }
+  });
+}
+
+// Status breakdown
+new Chart(document.getElementById('statusChart'), {
+  type: 'bar',
+  data: {
+    labels: statusLabels,
+    datasets: [{
+      data: statusCounts,
+      backgroundColor: statusColors,
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    ...chartDefaults,
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+      y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: '#F0F0F0' } }
+    }
+  }
+});
+
+// Response rate over time
+if (timeLabels.length) {
+  const responseRates = timeApps.map((apps, i) =>
+    apps > 0 ? Math.round(timeResp[i] / apps * 100) : 0
+  );
+  new Chart(document.getElementById('responseChart'), {
+    type: 'line',
+    data: {
+      labels: timeLabels,
+      datasets: [{
+        label: 'Response Rate %',
+        data: responseRates,
+        borderColor: '#22C55E',
+        backgroundColor: 'rgba(34,197,94,0.07)',
+        tension: 0.35,
+        fill: true,
+        pointRadius: 4,
+        pointBackgroundColor: '#22C55E',
+      }]
+    },
+    options: {
+      ...chartDefaults,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%', font: { size: 11 } }, grid: { color: '#F0F0F0' } }
+      }
+    }
+  });
+}
+
+// Weekly trend
+if (weekLabels.length) {
+  new Chart(document.getElementById('weekChart'), {
+    type: 'bar',
+    data: {
+      labels: weekLabels,
+      datasets: [{
+        label: 'Applications',
+        data: weekApps,
+        backgroundColor: 'rgba(83,74,183,0.65)',
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      ...chartDefaults,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: '#F0F0F0' } }
+      }
+    }
+  });
+}
+</script>
+{% endblock %}

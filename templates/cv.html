@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}My CV — JobCopilot{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-row">
+    <div>
+      <h1>My CV</h1>
+      <p class="subtitle">Upload your CV so AI features can tailor results to you</p>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+
+  {% if cv %}
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+    <div>
+      <strong>CV stored</strong>
+      <span class="text-muted" style="margin-left:8px;font-size:12px;">Last updated: {{ cv.updated_at[:16] }}</span>
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="toggleEditor()">Replace CV</button>
+  </div>
+  {% endif %}
+
+  <!-- Upload / paste area (hidden if CV exists) -->
+  <div id="editorSection" {% if cv %}style="display:none;"{% endif %}>
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title">Upload PDF or Paste Text</div>
+
+      <!-- PDF upload -->
+      <div class="upload-area" id="uploadArea" onclick="document.getElementById('pdfFile').click()">
+        <div class="upload-icon">📄</div>
+        <p><strong>Click to upload a PDF</strong></p>
+        <p>or drag and drop here</p>
+      </div>
+      <input type="file" id="pdfFile" accept=".pdf" style="display:none;" onchange="handlePdfUpload(event)">
+
+      <div style="text-align:center;margin:16px 0;color:#bbb;font-size:13px;">— or paste text below —</div>
+
+      <div class="form-group" style="margin:0;">
+        <textarea id="cvTextarea" rows="14" placeholder="Paste your CV text here...">{% if cv %}{{ cv.content }}{% endif %}</textarea>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:14px;justify-content:flex-end;">
+        {% if cv %}
+        <button class="btn btn-outline" onclick="toggleEditor()">Cancel</button>
+        {% endif %}
+        <button class="btn btn-primary" onclick="saveCV()">
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path d="M7.707 10.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V6h5a2 2 0 012 2v7a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2h5v5.586l-1.293-1.293z"/></svg>
+          Save CV
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Current CV preview -->
+  {% if cv %}
+  <div id="cvPreviewSection">
+    <div class="card">
+      <div class="card-title">Current CV</div>
+      <div class="cv-preview" id="cvPreview">{{ cv.content }}</div>
+    </div>
+  </div>
+  {% else %}
+  <div class="card" style="text-align:center;padding:48px;">
+    <div style="font-size:40px;margin-bottom:12px;">📋</div>
+    <p style="color:#888;">No CV uploaded yet. Upload a PDF or paste your CV text above to enable AI features.</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleEditor() {
+  const ed = document.getElementById('editorSection');
+  const pv = document.getElementById('cvPreviewSection');
+  if (ed.style.display === 'none') {
+    ed.style.display = 'block';
+    if (pv) pv.style.display = 'none';
+  } else {
+    ed.style.display = 'none';
+    if (pv) pv.style.display = 'block';
+  }
+}
+
+function saveCV() {
+  const content = document.getElementById('cvTextarea').value.trim();
+  if (!content) { showToast('CV text is empty'); return; }
+
+  fetch('/api/cv', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ content })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.error) { showToast(data.error); return; }
+    showToast('CV saved!');
+    setTimeout(() => location.reload(), 800);
+  })
+  .catch(() => showToast('Error saving CV'));
+}
+
+function handlePdfUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  showToast('Extracting text from PDF…');
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  fetch('/api/cv/extract-pdf', { method: 'POST', body: formData })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) { showToast(data.error, 4000); return; }
+      document.getElementById('cvTextarea').value = data.text;
+      showToast('PDF extracted — review the text then click Save CV');
+    })
+    .catch(() => showToast('Error reading PDF', 4000));
+}
+
+// Drag and drop
+const uploadArea = document.getElementById('uploadArea');
+if (uploadArea) {
+  uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('drag-over'); });
+  uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('drag-over'));
+  uploadArea.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadArea.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type === 'application/pdf') {
+      handlePdfUpload({ target: { files: [file] } });
+    }
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — JobCopilot{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-row">
+    <div>
+      <h1>Dashboard</h1>
+      <p class="subtitle">Welcome back — here's your job search overview</p>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:4px;">
+      <button class="btn btn-primary" onclick="openAddModal()">
+        <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clip-rule="evenodd"/></svg>
+        Add application
+      </button>
+      <a href="{{ url_for('cv_page') }}" class="btn btn-outline">
+        <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"/></svg>
+        Upload CV
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+
+  <!-- Stat cards -->
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="label">Total Applied</div>
+      <div class="value">{{ total }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Interviews</div>
+      <div class="value">{{ interviews }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Awaiting Reply</div>
+      <div class="value">{{ awaiting }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Response Rate</div>
+      <div class="value">{{ response_rate }}<span>%</span></div>
+    </div>
+  </div>
+
+  <!-- Chart + Status breakdown -->
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">Applications over time</div>
+      <div class="chart-container">
+        <canvas id="appsChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Status breakdown</div>
+      <div class="status-bar-list">
+        {% set bar_colors = {'Applied': '#9CA3AF', 'Interview': '#3B82F6', 'Offer': '#22C55E', 'Rejected': '#EF4444', 'Ghosted': '#F97316'} %}
+        {% for status in statuses %}
+        {% set count = status_counts[status] %}
+        {% set pct = ((count / total_for_bars * 100) | round(1)) if total_for_bars else 0 %}
+        <div class="status-bar-item">
+          <div class="status-bar-header">
+            <span class="name">{{ status }}</span>
+            <span class="count">{{ count }}</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:{{ pct }}%; background:{{ bar_colors[status] }};"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Applications table -->
+  <div class="table-wrap">
+    <div class="table-header">
+      <span class="title">Recent Applications</span>
+      <a href="{{ url_for('applications') }}" class="btn btn-outline btn-sm">View all</a>
+    </div>
+    {% if apps %}
+    <table>
+      <thead>
+        <tr>
+          <th>Company / Role</th>
+          <th>Date Applied</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in apps %}
+        <tr>
+          <td>
+            <div class="company">{{ app.company }}</div>
+            <div class="role">{{ app.role }}</div>
+          </td>
+          <td class="text-muted">{{ app.date_applied }}</td>
+          <td>
+            <span class="pill" style="background:{{ app.status_color.bg }};color:{{ app.status_color.text }};">
+              {{ app.status }}
+            </span>
+            {% if app.chase_up %}
+            <span class="chase-badge">⏰ Chase up</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="actions">
+              <a href="{{ url_for('ai_tools') }}" class="btn btn-icon" title="AI Tools">
+                <svg width="14" height="14" viewBox="0 0 20 20" fill="#534AB7"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/></svg>
+              </a>
+              <button class="btn btn-icon" title="Delete" onclick="deleteApp({{ app.id }})">
+                <svg width="14" height="14" viewBox="0 0 20 20" fill="#EF4444"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <div style="font-size:36px;">📋</div>
+      <p>No applications yet. Add your first one!</p>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- Add Application Modal -->
+{% include '_modal_add.html' %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const labels = {{ chart_labels | safe }};
+const appsData = {{ chart_apps | safe }};
+const ivsData  = {{ chart_ivs | safe }};
+
+if (labels.length) {
+  new Chart(document.getElementById('appsChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Applications',
+          data: appsData,
+          borderColor: '#534AB7',
+          backgroundColor: 'rgba(83,74,183,0.08)',
+          tension: 0.35,
+          fill: true,
+          pointRadius: 4,
+          pointBackgroundColor: '#534AB7',
+        },
+        {
+          label: 'Interviews',
+          data: ivsData,
+          borderColor: '#22C55E',
+          backgroundColor: 'rgba(34,197,94,0.07)',
+          tension: 0.35,
+          fill: true,
+          pointRadius: 4,
+          pointBackgroundColor: '#22C55E',
+        },
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 12 } } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: '#F0F0F0' } }
+      }
+    }
+  });
+}
+</script>
+{% endblock %}
